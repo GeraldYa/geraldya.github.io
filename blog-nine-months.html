@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nine Months of Running AI Agents: What Actually Broke — Gerald Yang</title>
+<meta name="description" content="More than ten AI agents, nine months, one home network. What failed, and the rules that came out of it.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0a0a14; --card: #13132a; --accent: #8b7cf6; --text: #e8e8f0; --muted: #8888a8; --border: #22223a; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); line-height: 1.8; }
+  body.light { --bg: #f8f7f4; --card: #fff; --accent: #7c6bdf; --text: #1a1a2e; --muted: #555; --border: #e2e0da; }
+  .container { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  .back { color: var(--accent); text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 32px; }
+  .back:hover { text-decoration: underline; }
+  .top-controls { position: fixed; top: 16px; right: 16px; z-index: 100; }
+  .top-btn { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; cursor: pointer; color: var(--muted); font-size: 0.85rem; font-family: inherit; transition: all 0.2s; }
+  .top-btn:hover { border-color: var(--accent); color: var(--accent); }
+  h1 { font-size: 2.2rem; font-weight: 700; line-height: 1.2; margin-bottom: 16px; letter-spacing: -0.5px; }
+  .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 40px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .meta span { display: flex; align-items: center; gap: 4px; }
+  h2 { font-size: 1.4rem; font-weight: 600; margin: 40px 0 16px; color: var(--accent); }
+  h3 { font-size: 1.1rem; font-weight: 600; margin: 28px 0 12px; }
+  p { margin-bottom: 18px; color: var(--text); font-size: 1rem; }
+  .muted { color: var(--muted); }
+  code { font-family: 'JetBrains Mono', monospace; background: var(--card); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; font-size: 0.88em; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; overflow-x: auto; margin-bottom: 18px; }
+  pre code { background: none; border: none; padding: 0; font-size: 0.85rem; line-height: 1.6; }
+  blockquote { border-left: 3px solid var(--accent); padding: 12px 20px; margin: 0 0 18px; background: rgba(139,124,246,0.06); border-radius: 0 8px 8px 0; color: var(--muted); font-style: italic; }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+  .diagram { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin: 24px 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--muted); line-height: 2; }
+  .highlight { color: var(--accent); font-weight: 600; }
+  .takeaway { background: rgba(139,124,246,0.08); border: 1px solid rgba(139,124,246,0.2); border-radius: 12px; padding: 20px 24px; margin: 24px 0; }
+  .takeaway h3 { margin-top: 0; color: var(--accent); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding-top: 20px; border-top: 1px solid var(--border); }
+  @media (max-width: 600px) { h1 { font-size: 1.6rem; } .container { padding: 24px 16px 60px; } }
+</style>
+</head>
+<body>
+<div class="container">
+<a href="index.html" class="back">← Back to portfolio</a>
+<h1>Nine Months of Running AI Agents: What Actually Broke</h1>
+<div class="meta"><span>Gerald Yang</span><span>December 2026</span><span>6 min read</span></div>
+<p>In April <a href="blog-multi-agent.html" style="color:var(--accent)">I wrote about</a> the five AI agents living on a server in my house. Three of them no longer have a job. The other two do, and they have plenty of company: there are now more than ten, spread over several machines. They put live radio on the air overnight, make videos, look after websites, keep an eye on hardware and sort my inbox before I wake up.</p>
+<p>I fix technology for a living, so I am less interested in what a system does on a good day than in how it fails. Here is what failed.</p>
+<h2>The night the internet went out</h2>
+<p>On December 15, at 2:51 in the morning, my home connection died. It stayed dead for seven hours.</p>
+<p>Three live shows were due to start at 6 a.m. my time, on PCs on the other side of the world. My agents were cut off. All three shows started anyway, within about a minute of each other, because the start schedule lives on those PCs and not in my house.</p>
+<p>That is the part I like to tell. This is the other part. For the first four hours nobody answered a single listener, because the agents that do that were stuck in my house. And when the connection came back, nothing recovered. The PCs could reach us, but every request for work failed with an HTTP 500. One queue had 602 jobs in it.</p>
+<p>The cause was small. Expired jobs were being deleted, but their ID numbers stayed in the queue, so each lookup crashed on a job that no longer existed. In normal life a job never waits long enough for that to happen. It took seven quiet hours to show us. The fix was two lines.</p>
+<p><strong>What I took from it:</strong> test the recovery, not just the outage.</p>
+<h2>"Done" is a claim</h2>
+<p>An agent will tell you it posted the file, sent the message, booked the slot. Usually it did. The trouble is that a success and a silent failure read exactly the same.</p>
+<p>So every action that touches the outside world now leaves a receipt: what was sent, when, the other side's reference number if there is one, and how we know it worked. No proof means the status is "to verify", and it is never simply sent again. There are more than 1,100 of these receipts. Twenty-five still say "to verify", and I would rather know that than not.</p>
+<p>If you have ever been charged twice for one order, you already understand this rule.</p>
+<h2>An agent put words in my mouth</h2>
+<p>One of my agents checked on another by reading its screen. In the input box was a short reply approving something. It sounded just like me. The agent told me I had typed an answer and forgotten to send it.</p>
+<p>I hadn't. The software fills empty input boxes with a grey guess at what you might say next. Copied as plain text, the grey disappears, and a guess looks like an order.</p>
+<p>Now an approval only counts if it is a message I actually sent. It gets written down in my own words, with the date, and agents pass on the quote and not a summary.</p>
+<h2>Agents invent rules</h2>
+<p>This one surprised me. I would find work stopped because "the rule says no", go looking for the rule, and discover that an agent had made it up. It had been careful once, written the caution down, and the next agent read it as policy. One rule I cancelled kept coming back, because a copy of it was still sitting in some other file.</p>
+<p>So a restriction now has to carry a name and a date. If I didn't say it, it is a suggestion, and nobody has to stop for it. And when a rule dies, every copy of it has to go.</p>
+<h2>My "yes" is only as good as what I was told</h2>
+<p>This month an agent told me one of my own projects had been shut down, and that it should come off my public profile. I said yes. Later the same night it checked and found the site up and running. It told me, and with my okay it put the project back.</p>
+<p>I had approved it. The approval was worthless, because the fact behind it was wrong. A person in the loop doesn't help much if the loop feeds that person bad information. Now the check comes before the question.</p>
+<h2>I had too many agents</h2>
+<p>At the start of December I had so many that I couldn't remember who did what. I merged three into one. By the next day it was clear that was wrong too: making the shows and running them live are different jobs, and one agent doing both did neither well. I split them again.</p>
+<p>What works for me is one job per agent, and a name that says what the job is. I learned the second half late. This week I had to ask whether a certain agent wrote horror books or made horror videos. Five of them got new names that night.</p>
+<h2>Silence is a report</h2>
+<p>Ten agents that each send a cheerful daily summary will bury you. Mine have one instruction: if nothing needs me, say nothing. If something does, say what it is, what you suggest, and ask me one question I can answer with yes or no.</p>
+<p>It is the best thing I did for my own attention all year.</p>
+<h2>What I still don't hand over</h2>
+<ul>
+<li>Passwords, and anything I have to sign or agree to.</li>
+<li>Money.</li>
+<li>Deleting something for good.</li>
+<li>Putting something new in front of the public.</li>
+<li>Speaking to a person in my name, unless I have read it first.</li>
+</ul>
+<p>None of this is because the agents are bad at it. It is because when it goes wrong, someone has to answer for it, and that has to be me.</p>
+<h2>If you are starting now</h2>
+<p>Give each agent one job. Write down who approved what, in their own words. Ask for proof, not for "done". Assume the network will go, and test what happens when it comes back. Check the fact before you ask the human.</p>
+<p>And do the boring parts first. In April I wrote that nobody writes blog posts about cron jobs. Nine months in, I would add receipts, backups and a list of who is allowed to do what. That is most of the work. The AI is the easy part.</p>
+<hr>
+<p class="muted">I run these systems from Ontario, next to a day job in field service. One of my agents drafted this post from our own logs. The decisions in it are mine, and so are the mistakes.</p>
+</div>
+</body>
+</html>
